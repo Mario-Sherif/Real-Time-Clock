@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ar">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>JavaScript Clock</title>
+
+    <style>
+      :root {
+        --clock-size: min(70vmin, 520px);
+        --bg: linear-gradient(#bff3f0, #e09487);
+        --face: #fff;
+        --rim: #edc837;
+        --hand-hour-w: 8px;
+        --hand-minute-w: 6px;
+        --hand-second-w: 3px;
+        --shadow: 0 10px 20px rgba(0, 0, 0, 0.08);
+        font-family: "Segoe UI", Tahoma, "Noto Kufi Arabic", sans-serif;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        direction: rtl;
+        background: var(--bg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .page {
+        width: 100%;
+        max-width: 1100px;
+        padding: 28px;
+        box-sizing: border-box;
+        display: flex;
+        gap: 24px;
+        align-items: flex-start;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      .panel {
+        width: 100%;
+        max-width: 560px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(20px, 3.6vmin, 32px);
+        color: #f81909;
+        letter-spacing: 0.5px;
+      }
+
+      .clock {
+        width: var(--clock-size);
+        height: var(--clock-size);
+        background: var(--face);
+        border-radius: 50%;
+        position: relative;
+        box-shadow: var(--shadow);
+        border: 8px solid rgba(11, 107, 99, 0.12);
+        display: grid;
+        place-items: center;
+        overflow: visible;
+      }
+
+      .face-inner {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        position: relative;
+        display: block;
+      }
+
+      .number {
+        width: 7px;
+        height: 15px;
+        position: absolute;
+        top: 47%;
+        left: 49.9%;
+        transform-origin: top;
+        font-weight: 600;
+        color: #0b6b63;
+        user-select: none;
+        font-size: 14px;
+      }
+
+      .hub {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 14px;
+        height: 14px;
+        background: #0b6b63;
+        border-radius: 50%;
+        z-index: 30;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      }
+
+      .tick {
+        position: absolute;
+        width: 2px;
+        height: 8px;
+        background: #0b6b63;
+        top: 46.5%;
+        left: 50%;
+        transform-origin: center bottom;
+        opacity: 0.6;
+      }
+
+      .hand {
+        position: absolute;
+        bottom: 50%;
+        left: 50%;
+        transform-origin: 50% 100%;
+        border-radius: 6px;
+        z-index: 20;
+        transition: transform 0.08s linear;
+      }
+
+      .hand.hour {
+        width: 10px;
+        height: 28%;
+        background: #0b6b63;
+        margin-left: -5px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      }
+
+      .hand.minute {
+        width: 8px;
+        height: 38%;
+        background: #053e3a;
+        margin-left: -4px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.08);
+      }
+
+      .hand.second {
+        width: 4px;
+        height: 38%;
+        background: #e34b2b;
+        margin-left: -2px;
+        opacity: 0.95;
+      }
+
+      .second-tail {
+        position: absolute;
+        top: calc(50% - 8%);
+        left: 50%;
+        transform: translateX(-50%);
+        width: 2px;
+        height: 12%;
+        background: #e34b2b;
+      }
+
+      .credit {
+        font-size: 12px;
+        color: rgba(5, 62, 58, 0.7);
+        margin-top: 6px;
+        text-align: center;
+      }
+
+      @media (max-width: 540px) {
+        .page {
+          padding: 14px;
+        }
+
+        .clock {
+          width: 90vmin;
+          height: 90vmin;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="page">
+      <div class="panel">
+        <h1>NEW HOUR = NEW CHANCE</h1>
+
+        <div class="clock" id="clock">
+          <div class="face-inner" id="face">
+            <div class="hand hour" id="hour"></div>
+            <div class="hand minute" id="minute"></div>
+            <div class="hand second" id="second">
+              <div class="second-tail"></div>
+            </div>
+
+            <div class="hub"></div>
+          </div>
+        </div>
+
+        <div class="credit">© 2025 Made by Mario</div>
+      </div>
+    </div>
+
+    <script>
+      const face = document.getElementById("face");
+
+      // Create numbers
+      for (let n = 1; n <= 12; n++) {
+        const el = document.createElement("div");
+        el.className = "number";
+        el.textContent = n;
+        const angle = (n / 12) * 360;
+        el.style.transform = `rotate(${angle}deg) translate(-50%, -${
+          face.clientHeight / 2 - face.clientHeight * 0.18
+        }px) rotate(${-angle}deg)`;
+        face.appendChild(el);
+      }
+
+      // Create ticks
+      for (let i = 0; i < 60; i++) {
+        const t = document.createElement("div");
+
+        t.className = "tick";
+        const ang = i * 6;
+        const dist = (face.clientHeight / 2) * 0.94;
+        t.style.transform = `translateX(-50%) rotate(${ang}deg) translateY(-${dist}px)`;
+
+        if (i % 5 === 0) {
+          t.style.height = "12px";
+          t.style.opacity = "0.9";
+        }
+
+        face.appendChild(t);
+      }
+
+      function layoutMarks() {
+        const numbers = face.querySelectorAll(".number");
+        const ticks = face.querySelectorAll(".tick");
+        const r = face.clientHeight / 2;
+
+        numbers.forEach((el, idx) => {
+          const n = idx + 1;
+          const angle = (n / 12) * 360;
+          const dist = r - r * 0.18;
+          el.style.transform = `rotate(${angle}deg) translate(-50%, -${dist}px) rotate(${-angle}deg)`;
+        });
+
+        ticks.forEach((t, i) => {
+          const ang = i * 6;
+          const dist = r - r * 0.06;
+          t.style.transform = `translateX(-50%) rotate(${ang}deg) translateY(-${dist}px)`;
+        });
+      }
+
+      window.addEventListener("resize", layoutMarks);
+
+      const hourHand = document.getElementById("hour");
+      const minuteHand = document.getElementById("minute");
+      const secondHand = document.getElementById("second");
+
+      function updateHands() {
+        const now = new Date();
+        const ms = now.getMilliseconds();
+        const s = now.getSeconds() + ms / 1000;
+        const m = now.getMinutes() + s / 60;
+        const h = (now.getHours() % 12) + m / 60;
+
+        hourHand.style.transform = `translateX(-50%) rotate(${h * 30}deg)`;
+        minuteHand.style.transform = `translateX(-50%) rotate(${m * 6}deg)`;
+        secondHand.style.transform = `translateX(-50%) rotate(${s * 6}deg)`;
+
+        requestAnimationFrame(updateHands);
+      }
+
+      window.addEventListener("load", () => {
+        layoutMarks();
+        updateHands();
+      });
+    </script>
+  </body>
+</html>
